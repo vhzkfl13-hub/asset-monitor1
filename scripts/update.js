@@ -12,7 +12,9 @@ const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKi
 const ASSETS = [
   { id: 'VOO', name: 'VOO', desc: '미국 S&P 500', yahoo: 'VOO', join: 'SPY', cur: 'USD', basis: '배당 재투자' },
   { id: 'SCHD', name: 'SCHD', desc: '미국 배당성장주', yahoo: 'SCHD', cur: 'USD', basis: '배당 재투자' },
+  { id: 'DGRO', name: 'DGRO', desc: '미국 배당성장주(iShares)', yahoo: 'DGRO', cur: 'USD', basis: '배당 재투자' },
   { id: 'QQQ', name: 'QQQ', desc: '나스닥 100', yahoo: 'QQQ', cur: 'USD', basis: '배당 재투자' },
+  { id: 'SMH', name: 'SMH', desc: '미국 반도체', yahoo: 'SMH', cur: 'USD', basis: '배당 재투자' },
   { id: 'GLD', name: 'GLD', desc: '금', yahoo: 'GLD', cur: 'USD', basis: '금 가격' },
   { id: 'BTC', name: '비트코인', desc: 'BTC', yahoo: 'BTC-USD', cur: 'USD', basis: '달러 가격', h24: true },
   { id: 'KOSPI', name: '코스피', desc: '한국 종합주가지수', yahoo: '^KS11', cur: 'PT', basis: '지수(배당 제외)' },
@@ -66,7 +68,7 @@ function dropSpikes(s) {
 }
 async function history() {
   const file = path.join(DATA, 'history.json'), old = readJson(file);
-  if (!FORCE && old && old.fetched === todayKst() && old.assets.every((a) => a.d && a.d.length)) { console.log('일별 기록: 오늘 이미 받음'); return; }
+  if (!FORCE && old && old.fetched === todayKst() && ASSETS.every((x) => old.assets.some((a) => a.id === x.id && a.d && a.d.length))) { console.log('일별 기록: 오늘 이미 받음'); return; }
   const errors = {}, list = [];
   for (const a of ASSETS) {
     let rec = null;
