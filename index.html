@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>자산 모니터 · 자산 온도</title>
-<meta name="description" content="VOO·SCHD·QQQ·금·비트코인·코스피·서울 아파트의 역사적 수익률, 최대 낙폭, 지금 하락 위치와 상대적인 자산 온도">
+<meta name="description" content="VOO·SCHD·DGRO·QQQ·SMH·금·비트코인·코스피·서울 아파트의 역사적 수익률, 최대 낙폭, 지금 하락 위치와 상대적인 자산 온도">
 <link rel="canonical" href="https://pyeongon-invest.github.io/asset-monitor1/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pyeongon-invest.github.io/asset-monitor1/">
 <meta property="og:title" content="자산 모니터 · 자산 온도">
-<meta property="og:description" content="VOO·SCHD·QQQ·금·비트코인·코스피·서울 아파트의 역사적 수익률, 최대 낙폭, 지금 하락 위치와 상대적인 자산 온도">
+<meta property="og:description" content="VOO·SCHD·DGRO·QQQ·SMH·금·비트코인·코스피·서울 아파트의 역사적 수익률, 최대 낙폭, 지금 하락 위치와 상대적인 자산 온도">
 <meta property="og:image" content="https://pyeongon-invest.github.io/asset-monitor1/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -303,7 +303,7 @@ footer{margin-top:22px;font-size:12.5px;color:var(--muted);line-height:1.7}
   <div class="brand">자산 모니터<small>역사적 수익률 · 최대 낙폭 · 지금 하락 위치</small></div>
   <nav class="tabs" id="tabs"><button data-tab="sum">전체 요약</button><button data-tab="fin">금융 투자</button><button data-tab="apt">부동산</button><button data-tab="con">결론</button></nav>
   <div class="right">
-    <span class="seg" id="basis" title="달러 자산(VOO·SCHD·QQQ·GLD·비트코인)을 무엇으로 계산할지"><button data-krw="0">달러 기준</button><button data-krw="1">원화 기준</button></span>
+    <span class="seg" id="basis" title="달러 자산(VOO·SCHD·DGRO·QQQ·SMH·GLD·비트코인)을 무엇으로 계산할지"><button data-krw="0">달러 기준</button><button data-krw="1">원화 기준</button></span>
     <span id="fx"></span>
     <span id="status"><span class="dot"></span>불러오는 중</span>
     <button class="ghost" id="reload" title="일별 기록과 아파트 자료를 처음부터 다시 받아요">기록 다시 받기</button>
@@ -1208,7 +1208,7 @@ function renderTemp() {
 // ── 자산 사이 상관관계 ─────────────────────────
 // 시장 자산끼리는 주간 수익률(나라마다 장 닫는 시각이 달라 하루 단위는 어긋남), 아파트가 끼면 월간 수익률.
 // 길게 = 겹치는 기간 전체(주식 쪽 최대 20년), 최근 = 52주(아파트는 12개월). 1년 단위로 굴린 상관들의 범위 안에서 지금 위치도 본다.
-const CORR_LBL = { VOO: 'VOO', SCHD: 'SCHD', QQQ: 'QQQ', GLD: '금', BTC: '비트코인', KOSPI: '코스피', FX: '환율' };
+const CORR_LBL = { VOO: 'VOO', SCHD: 'SCHD', DGRO: 'DGRO', QQQ: 'QQQ', SMH: 'SMH', GLD: '금', BTC: '비트코인', KOSPI: '코스피', FX: '환율' };
 function periodRets(s, monthly) {
   const m = new Map();
   for (let i = 0; i < s.d.length; i++) {
@@ -1297,7 +1297,7 @@ function renderCorr() {
       return `<td data-corr="${key}" class="${key === selKey ? 'on' : ''}" style="background:${corrBg(r)}" title="${tip}">${fr(r)}${mark ? `<small> ${mark}</small>` : ''}</td>`;
     }).join('')}</tr>`; }).join('')}</tbody></table></div></div>`;
   const sel = all.find((x) => x.a.id + '|' + x.b.id === selKey);
-  const stockIds = ['VOO', 'SCHD', 'QQQ'];
+  const stockIds = ['VOO', 'SCHD', 'DGRO', 'QQQ', 'SMH'];
   el.innerHTML = `<div class="d-head"><h2>자산 사이 상관관계<span>+1 = 똑같이 움직임 · 0 = 서로 무관 · −1 = 반대로 움직임 · 낮을수록 나눠 담는 효과가 큼</span></h2></div>
     <div class="cm-wrap">${matrix('long', `길게 (겹치는 기간 전체, 주식 쪽 최대 20년)`)}${matrix('recent', '최근 1년 <span class="muted" style="font-weight:400">▲ 평소보다 더 같이 · ▼ 덜 같이 (뚜렷한 차이만)</span>')}</div>
     <h3 class="sec">최근 1년은 평소 상관을 보이고 있나</h3>
@@ -1682,7 +1682,7 @@ function renderStatus() {
 function renderFoot(h) {
   const errs = Object.entries((h && h.errors) || {}).map(([k, v]) => `${k}: ${v}`);
   $('#foot').innerHTML = `
-    <b>기간</b> · 주식·금·비트코인·환율의 수익률·낙폭·하락 구간은 <b>최근 20년</b>만으로 계산해요(닷컴 버블 2000~2002 같은 옛 구간은 빠져요). 기록이 20년이 안 되는 SCHD·비트코인은 처음부터. 아파트도 최근 20년(1986년부터의 최대 낙폭은 서울 아파트 자세히에 따로).<br>
+    <b>기간</b> · 주식·금·비트코인·환율의 수익률·낙폭·하락 구간은 <b>최근 20년</b>만으로 계산해요(닷컴 버블 2000~2002 같은 옛 구간은 빠져요). 기록이 20년이 안 되는 SCHD·DGRO·비트코인은 처음부터. 아파트도 최근 20년(1986년부터의 최대 낙폭은 서울 아파트 자세히에 따로).<br>
     <b>숫자 기준</b> · 주식·ETF는 배당을 다시 투자한 수정 종가(야후 파이낸스) · 코스피는 배당 없는 지수 · 금(GLD)·비트코인은 달러 가격 · <b>원화 기준</b>은 그날 값 × 그날 원/달러 환율(지금 값은 지금 환율) · 아파트는 KB부동산 매매가격지수(가격만, 임대 수익·세금·비용 제외)<br>
     <b>시세</b> · 미국 ETF는 미국 장중(한국 밤 10:30~새벽 5:00, 서머타임 끝나면 11:30~6:00)에 움직이고 · 코스피는 네이버 증권 · 비트코인은 24시간(달러는 야후, 원화는 업비트) · ${PUBLIC ? '한 시간마다 자동으로 새로 받아요' : '화면은 15초마다 새로 받아요'}<br>
     <b>연평균 수익률</b> = 처음 값에서 지금 값까지 해마다 같은 비율로 불었다고 볼 때의 비율(복리) · <b>최대 낙폭(MDD)</b> = 그때까지의 최고가에서 가장 많이 빠졌던 비율(역대급 하락) · <b>연중 최대 하락</b> = 해마다 그 해 안에서 고점 → 저점으로 가장 많이 빠진 폭, 그 가운데 값이 '평범한 해의 하락' · <b>고점 대비</b> = 지금까지의 최고가보다 지금 얼마나 낮은지<br>
