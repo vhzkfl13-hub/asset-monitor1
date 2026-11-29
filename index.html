@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>자산 모니터 · 자산 온도</title>
 <meta name="description" content="VOO·SCHD·DGRO·QQQ·SMH·금·비트코인·코스피·서울 아파트의 역사적 수익률, 최대 낙폭, 지금 하락 위치와 상대적인 자산 온도">
-<link rel="canonical" href="https://pyeongon-invest.github.io/asset-monitor1/">
+<link rel="canonical" href="https://vhzkfl13-hub.github.io/asset-monitor1/">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://pyeongon-invest.github.io/asset-monitor1/">
+<meta property="og:url" content="https://vhzkfl13-hub.github.io/asset-monitor1/">
 <meta property="og:title" content="자산 모니터 · 자산 온도">
 <meta property="og:description" content="VOO·SCHD·DGRO·QQQ·SMH·금·비트코인·코스피·서울 아파트의 역사적 수익률, 최대 낙폭, 지금 하락 위치와 상대적인 자산 온도">
-<meta property="og:image" content="https://pyeongon-invest.github.io/asset-monitor1/og.png">
+<meta property="og:image" content="https://vhzkfl13-hub.github.io/asset-monitor1/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ko_KR">
@@ -350,7 +350,8 @@ const DAY = 864e5;
 // 공개판: 서버 없이 data/*.json 을 읽고(한 시간마다 클라우드에서 갱신), '내 자산 리밸런싱' 칸은 뺀다
 const PUBLIC = !!window.ASSET_PUBLIC;
 // 공개판을 만든 유튜브 채널 (공개판에서만 머리·결론 끝·맨 아래에 보인다)
-const CHANNEL = { name: '평온을 사는 투자', url: 'https://www.youtube.com/@pyeongon_invest' };
+const CHANNEL = { name: '평온을 사는 투자', url: 'https://www.youtube.com/@pyeongon_invest' }; // 원작
+const OWNER = 'ONEONENINE_FIRE TO FIRE';
 const ytLinkHTML = (label = CHANNEL.name) => `<a class="yt" href="${CHANNEL.url}" target="_blank" rel="noopener"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect width="16" height="12" rx="3" fill="#e0302a"/><path d="M6.4 3.4v5.2L10.8 6z" fill="#fff"/></svg>${label}</a>`;
 const MAX_YEARS = 20; // 주식·금·비트코인·환율은 최근 20년까지만 (닷컴 버블 같은 옛 구간은 빼고)
 const S = { assets: [], apt: null, aptRows: [], live: null, liveErr: false, sel: 'VOO', period: '20y', log: true, krw: false, sort: { key: 'cur', dir: 1 } };
@@ -1534,7 +1535,7 @@ function renderCon() {
         : '<p class="note">서로 다른 두 구를 골라 주세요.</p>'}
     </div>
     <p class="note">지난 가격 흐름을 정해 둔 규칙대로 해석한 참고 자료예요. 세금·거래 비용·개인 상황은 반영하지 않았고, 투자 권유가 아니에요.</p>
-    ${PUBLIC ? `<div class="con-box yt-box"><p>이 지표를 어떻게 읽고 쓰는지, 자산 배분과 서울 아파트 사이클 이야기는 유튜브 <b>${CHANNEL.name}</b>에서 그림으로 풀어요.</p>${ytLinkHTML('채널 보기')}</div>` : ''}`;
+    ${PUBLIC ? `<div class="con-box yt-box"><p>이 사이트의 원작은 유튜브 <b>${CHANNEL.name}</b>예요. 지표를 읽는 법과 자산 배분 이야기는 원작 채널에서 볼 수 있어요.</p>${ytLinkHTML('원작 채널 보기')}</div>` : ''}`;
 }
 
 // ── 구별 가격 수준(가장 비싼 구 = 100%) ──
@@ -1687,7 +1688,7 @@ function renderFoot(h) {
     <b>시세</b> · 미국 ETF는 미국 장중(한국 밤 10:30~새벽 5:00, 서머타임 끝나면 11:30~6:00)에 움직이고 · 코스피는 네이버 증권 · 비트코인은 24시간(달러는 야후, 원화는 업비트) · ${PUBLIC ? '한 시간마다 자동으로 새로 받아요' : '화면은 15초마다 새로 받아요'}<br>
     <b>연평균 수익률</b> = 처음 값에서 지금 값까지 해마다 같은 비율로 불었다고 볼 때의 비율(복리) · <b>최대 낙폭(MDD)</b> = 그때까지의 최고가에서 가장 많이 빠졌던 비율(역대급 하락) · <b>연중 최대 하락</b> = 해마다 그 해 안에서 고점 → 저점으로 가장 많이 빠진 폭, 그 가운데 값이 '평범한 해의 하락' · <b>고점 대비</b> = 지금까지의 최고가보다 지금 얼마나 낮은지<br>
     일별 기록 ${h ? h.fetched : ''} 받음${PUBLIC ? '' : ' · 기록은 하루 한 번 새로 받아 자산모니터 폴더의 기록에 둬요'}. 자료: 야후 파이낸스·네이버 증권·업비트·KB부동산. 지난 수익률은 앞으로의 수익을 뜻하지 않아요. <b>싸다·비싸다는 지난 가격 흐름으로 본 상대적인 온도이고, 투자 권유가 아니에요. 투자 판단과 책임은 본인에게 있어요.</b>
-    ${PUBLIC ? `<br>만든 곳 · 유튜브 <a href="${CHANNEL.url}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">${CHANNEL.name}</a>` : ''}
+    ${PUBLIC ? `<br>만든 사람 · <b>${OWNER}</b> · 원작 · 유튜브 <a href="${CHANNEL.url}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">${CHANNEL.name}</a>` : ''}
     ${errs.length ? `<div class="err">받지 못한 기록(지난 기록으로 보여요): ${errs.join(' · ')}</div>` : ''}`;
 }
 
@@ -1746,7 +1747,7 @@ function drawShot(url) {
     y += 6; g.fillStyle = C.brand; font(700, 26); g.fillText(`자산 모니터 · ${url}`, L, y);
     y += 40; g.fillStyle = '#e0302a'; g.beginPath(); g.roundRect(L, y - 21, 32, 24, 6); g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(L + 13, y - 15); g.lineTo(L + 13, y - 3); g.lineTo(L + 22, y - 9); g.fill();
-    g.fillStyle = C.ink; font(700, 26); g.fillText(`유튜브 ${CHANNEL.name}`, L + 44, y);
+    g.fillStyle = C.ink; font(700, 26); g.fillText(`${OWNER} · 원작 ${CHANNEL.name}`, L + 44, y);
   }
   return cv;
 }
@@ -1888,7 +1889,7 @@ document.addEventListener('change', (e) => {
 });
 if (PUBLIC) {
   $('#reload').hidden = true;
-  $('#ytLink').outerHTML = ytLinkHTML(`유튜브 ${CHANNEL.name}`);
+  $('#ytLink').outerHTML = `<span class="yt">${OWNER}</span>`;
 }
 $('#reload').addEventListener('click', async () => {
   const b = $('#reload'); b.disabled = true; b.textContent = '받는 중…';
