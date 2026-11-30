@@ -163,6 +163,47 @@ async function apt() {
   }
 }
 
+// ── MDD 대시보드 (mdd.html): 최근 1년 종가 최고점 대비 지금 얼마나 내려와 있나 ──
+const MDD = [
+  { g: 'ETF', id: 'DIA', name: '다우존스 30' }, { g: 'ETF', id: 'SPY', name: 'S&P 500' },
+  { g: 'ETF', id: 'QQQ', name: '나스닥 100' }, { g: 'ETF', id: 'MAGS', name: '매그니피센트 7' },
+  { g: 'ETF', id: 'SOXX', name: '반도체(iShares)' }, { g: 'ETF', id: 'SMH', name: '반도체(VanEck)' },
+  { g: 'ETF', id: 'DGRO', name: '배당성장(iShares)' },
+  { g: 'BIG', id: 'AAPL', name: '애플' }, { g: 'BIG', id: 'MSFT', name: '마이크로소프트' },
+  { g: 'BIG', id: 'NVDA', name: '엔비디아' }, { g: 'BIG', id: 'GOOGL', name: '알파벳' },
+  { g: 'BIG', id: 'AMZN', name: '아마존' }, { g: 'BIG', id: 'META', name: '메타' },
+  { g: 'BIG', id: 'TSLA', name: '테슬라' }, { g: 'BIG', id: 'SPCX', name: '스페이스X' },
+  { g: 'BIG', id: 'ANT', name: '앤트로픽' },
+];
+async function mdd() {
+  const file = path.join(DATA, 'mdd.json'), old = readJson(file) || { items: [] };
+  const items = [], errors = {};
+  await Promise.all(MDD.map(async (a) => {
+    try {
+      const j = await yahoo(`/v8/finance/chart/${encodeURIComponent(a.id)}?range=1y&interval=1d`);
+      const r = j.chart.result[0], m = r.meta, ts = r.timestamp || [], cl = r.indicators.quote[0].close || [];
+      const pts = [];
+      for (let i = 0; i < ts.length; i++) if (cl[i] > 0) pts.push([ts[i], +cl[i].toPrecision(7)]);
+      const p = m.regularMarketPrice || (pts.length ? pts[pts.length - 1][1] : null);
+      if (!p || !pts.length) throw new Error('자료 없음');
+      let hi = pts[0], lo = pts[0];
+      for (const x of pts) { if (x[1] >= hi[1]) hi = x; if (x[1] <= lo[1]) lo = x; }
+      if (p > hi[1]) hi = [m.regularMarketTime || hi[0], p];
+      const first = pts[0][0], young = first > Date.now() / 1000 - 300 * 86400;
+      const step = Math.max(1, Math.floor(pts.length / 120)), spark = pts.filter((x, i) => i % step === 0 || i === pts.length - 1).map((x) => x[1]);
+      items.push({ ...a, p, prev: m.chartPreviousClose || null, t: (m.regularMarketTime || 0) * 1000,
+        hi: hi[1], hiT: hi[0] * 1000, lo: lo[1], dd: +((p / hi[1] - 1) * 100).toFixed(2), since: first * 1000, young, spark });
+    } catch (e) {
+      errors[a.id] = String(e.message || e);
+      const o = old.items.find((x) => x.id === a.id);
+      if (o) items.push(o);
+    }
+  }));
+  items.sort((x, y) => MDD.findIndex((a) => a.id === x.id) - MDD.findIndex((a) => a.id === y.id));
+  writeJson(file, { at: Date.now(), items, errors });
+  console.log('MDD 저장', Object.keys(errors).length ? errors : '');
+}
+
 (async () => {
-  await Promise.all([history(), live(), apt()]);
+  await Promise.all([history(), live(), apt(), mdd()]);
 })().catch((e) => { console.error(e); process.exit(1); });
