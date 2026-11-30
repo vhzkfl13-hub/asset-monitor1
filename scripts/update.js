@@ -190,9 +190,10 @@ async function mdd() {
       for (const x of pts) { if (x[1] >= hi[1]) hi = x; if (x[1] <= lo[1]) lo = x; }
       if (p > hi[1]) hi = [m.regularMarketTime || hi[0], p];
       const first = pts[0][0], young = first > Date.now() / 1000 - 300 * 86400;
-      const step = Math.max(1, Math.floor(pts.length / 120)), spark = pts.filter((x, i) => i % step === 0 || i === pts.length - 1).map((x) => x[1]);
+      const off = m.gmtoffset || 0, days = pts.map((x) => Math.floor((x[0] + off) / 86400)), closes = pts.map((x) => x[1]);
       items.push({ ...a, p, prev: m.chartPreviousClose || null, t: (m.regularMarketTime || 0) * 1000,
-        hi: hi[1], hiT: hi[0] * 1000, lo: lo[1], dd: +((p / hi[1] - 1) * 100).toFixed(2), since: first * 1000, young, spark });
+        hi: hi[1], hiT: hi[0] * 1000, lo: lo[1], loT: lo[0] * 1000, dd: +((p / hi[1] - 1) * 100).toFixed(2), since: first * 1000, young,
+        d: days, c: closes });
     } catch (e) {
       errors[a.id] = String(e.message || e);
       const o = old.items.find((x) => x.id === a.id);
