@@ -36,9 +36,13 @@ h2{font-size:19px;margin:26px 0 4px}
 .chev{color:var(--sub);font-size:13px;transition:transform .2s;text-align:center}
 li.open .chev{transform:rotate(180deg)}
 .bar{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px;align-items:center}
-.track{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
-.track i{display:block;height:100%;border-radius:4px;background:var(--down)}
-.track i.hot{background:#1d4fc4}
+.glab{display:flex;justify-content:flex-end;gap:8px;font-size:12px;color:var(--sub);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glab b{color:#c8602f;font-weight:700}
+.track{position:relative;height:8px;border-radius:4px;background:var(--track)}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--down)}
+.track .fill.hot{background:#1d4fc4}
+.track .typ{position:absolute;left:0;top:0;bottom:0;border-radius:4px 0 0 4px;background:rgba(224,122,79,.25)}
+.track .tk{position:absolute;top:-4px;bottom:-4px;width:2px;background:#e07a4f;transform:translateX(-1px);border-radius:1px}
 .sp{width:110px;height:28px}
 .note2{grid-column:1/-1;font-size:13px;color:var(--sub);margin-top:-2px}
 .det{padding:4px 2px 18px}
@@ -51,7 +55,7 @@ li.open .chev{transform:rotate(180deg)}
 .fig2{position:relative;height:92px;margin-top:4px}
 .fig2 svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .cap{font-size:12px;color:var(--sub);margin:8px 0 0}
-.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px;background:var(--card);border-radius:14px;padding:12px 14px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;background:var(--card);border-radius:14px;padding:12px 14px}
 .kv div{font-size:12px;color:var(--sub)}.kv strong{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kv small{display:block;font-size:12px;color:var(--sub);white-space:nowrap}
 .rets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -73,7 +77,7 @@ li.open .chev{transform:rotate(180deg)}
  </div>
  <section><h2>주요 ETF</h2><ul class="list" id="etf"></ul></section>
  <section><h2>빅테크 + 새내기</h2><ul class="list" id="big"></ul></section>
- <p class="foot">막대가 길수록 고점에서 많이 내려온 거예요. 상장한 지 1년이 안 된 종목은 <b>상장 후 최고가</b>와 비교해요. 가격은 배당을 빼지 않은 종가 기준이에요. 예측이나 투자 권유가 아니에요.<br>만든 사람 · ONEONENINE_FIRE TO FIRE · <a href="./">자산 모니터로 가기</a></p>
+ <p class="foot">막대 왼쪽 끝은 최고가, 오른쪽 끝은 기간 중 최대 하락이에요. 주황 눈금은 <b>평범한 해</b>에 그 해 안에서 고점→저점으로 빠진 폭의 가운데 값이에요(최근 20년, 꽉 찬 해 3년 이상일 때만). 파란 막대가 주황 눈금을 넘으면 보통 해보다 많이 빠진 거예요. 상장한 지 1년이 안 된 종목은 <b>상장 후 최고가</b>와 비교해요. 가격은 배당을 빼지 않은 종가 기준이에요. 예측이나 투자 권유가 아니에요.<br>만든 사람 · ONEONENINE_FIRE TO FIRE · <a href="./">자산 모니터로 가기</a></p>
 </main>
 <script>
 {
@@ -132,12 +136,14 @@ function stats(x) {
     r: [['1주', ret(7)], ['1개월', ret(30)], ['3개월', ret(91)], ['6개월', ret(182)], [x.young ? '상장 후' : '1년', (last / s.c[0] - 1) * 100]] };
 }
 function row(x) {
-  const pv = prevClose(x), ch = pv ? (x.p / pv - 1) * 100 : null, w = Math.min(100, Math.abs(x.dd) / 50 * 100), top = x.dd >= -0.05, isOpen = open === x.id;
+  const pv = prevClose(x), ch = pv ? (x.p / pv - 1) * 100 : null, top = x.dd >= -0.05, isOpen = open === x.id;
+  const mx = x.mx != null ? Math.min(x.mx, x.dd, -1) : Math.min(-50, x.dd), w = Math.min(100, x.dd / mx * 100), t = x.typ != null ? Math.min(100, x.typ / mx * 100) : null;
+  const glab = `${t !== null ? `<span>보통 해 <b>${x.typ.toFixed(0)}%</b></span>` : ''}<span>${x.mx != null ? `${x.young ? '상장 후' : esc(Math.round(x.yrs)) + '년'} 최대 ${mx.toFixed(0)}%` : ''}</span>`;
   return `<li class="${isOpen ? 'open' : ''}" data-id="${esc(x.id)}"><button class="row" aria-expanded="${isOpen}" aria-controls="det-${esc(x.id)}">
    <div class="nm"><b>${esc(x.name)}${x.young ? '<i class="tag">신규 상장</i>' : ''}</b><span>${esc(x.id)}</span></div>
    <div class="px"><b>${esc(usd(x.p))}</b>${ch === null ? '' : `<span class="${cl(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(2)}%</span>`}</div>
    <div class="dd ${top ? 'up' : 'down'}">${top ? '고점' : x.dd.toFixed(1) + '%'}</div><span class="chev" aria-hidden="true">▾</span>
-   <div class="bar"><div class="track"><i class="${x.dd <= -20 ? 'hot' : ''}" style="width:${w.toFixed(1)}%"></i></div>${spark(x)}</div>
+   <div class="bar"><div><div class="glab">${glab}</div><div class="track" title="왼쪽 끝 = 최고가, 주황 = 평범한 해의 연중 하락(가운데 값), 오른쪽 끝 = 기간 중 최대 하락">${t !== null ? `<i class="typ" style="width:${t.toFixed(1)}%"></i>` : ''}<i class="fill${x.dd <= -20 ? ' hot' : ''}" style="width:${w.toFixed(1)}%"></i>${t !== null ? `<i class="tk" style="left:${t.toFixed(1)}%"></i>` : ''}</div></div>${spark(x)}</div>
    <div class="note2">${x.young ? '상장 후' : '1년'} 최고 ${esc(usd(x.hi))} (${esc(day(x.hiT))})${x.young ? ` · ${esc(day(x.since))} 상장` : ''}</div>
   </button><div class="det" id="det-${esc(x.id)}" ${isOpen ? '' : 'hidden'}>${isOpen ? detail(x) : ''}</div></li>`;
 }
@@ -153,7 +159,9 @@ function detail(x) {
     <div>${x.young ? '상장 후' : '1년'} 최고<strong>${esc(usd(x.hi))}</strong><small>${esc(day(x.hiT))}</small></div>
     <div>${x.young ? '상장 후' : '1년'} 최저<strong>${esc(usd(x.lo))}</strong><small>${x.loT ? esc(day(x.loT)) : ''}</small></div>
     <div>고점 후 지난 날<strong>${st.since}일</strong><small>${x.dd >= -0.05 ? '지금이 고점' : '아직 회복 전'}</small></div>
-    <div>기간 중 최대 낙폭<strong class="down">${st.worst.toFixed(1)}%</strong><small>${esc(dday(st.s.d[st.wPk]))} → ${esc(dday(st.s.d[st.wLo]))}</small></div>
+    <div>1년 중 최대 낙폭<strong class="down">${st.worst.toFixed(1)}%</strong><small>${esc(dday(st.s.d[st.wPk]))} → ${esc(dday(st.s.d[st.wLo]))}</small></div>
+    <div>평범한 해의 하락<strong style="color:#c8602f">${x.typ != null ? esc(x.typ.toFixed(1)) + '%' : '—'}</strong><small>${x.typ != null ? esc(x.typN) + '년의 가운데 값' : '기록이 3년 미만'}</small></div>
+    <div>${x.young ? '상장 후' : x.yrs ? esc(Math.round(x.yrs)) + '년' : ''} 최대 낙폭<strong class="down">${x.mx != null ? esc(x.mx.toFixed(1)) + '%' : '—'}</strong><small>${x.mxFrom ? esc(day(x.mxFrom)) + ' → ' + esc(day(x.mxTo)) : ''}</small></div>
    </div>
    <div class="rets">${st.r.map(([l, v]) => `<div>${esc(l)}<strong class="${cl(v)}">${esc(sp(v))}</strong></div>`).join('')}</div>
    <p class="cap">최저~최고 사이에서 지금 위치: ${st.pos.toFixed(0)}% 지점</p>`;
