@@ -229,6 +229,60 @@ async function mdd() {
   console.log('MDD 저장', Object.keys(errors).length ? errors : '');
 }
 
+// ── 종목별 연평균 수익률(배당 재투자 포함, 최근 최대 10년) → data/cagr.json ──
+// 기록이 3년 미만이면 proxy(비슷한 오래된 종목)로 대신 계산
+const CAGR = [
+  ['DIVO'], ['O'], ['GOOGL'], ['QQQI'], ['NVDA'], ['SPCX'], ['SCHD'], ['DGRO'], ['SMH'], ['SGOV'],
+  ['IQQ', 'QQQ'], ['MAIN'], ['QLD'], ['TSLA'], ['AMZN'], ['MRVL'], ['MSFT'], ['PFE'], ['GLDM'], ['MO'],
+  ['GGLL'], ['COPX'], ['ANT'], ['GOVT'],
+  ['068760.KQ'], ['000660.KS'], ['068270.KS'], ['005387.KS'], ['418660.KS', 'QLD'], ['409820.KS', 'QLD'],
+  ['078340.KQ'], ['464920.KS', 'SMH'], ['379810.KS', 'QQQ'], ['449190.KS', 'QQQ'], ['034020.KS'],
+  ['449180.KS', 'SPY'], ['379800.KS', 'SPY'], ['035720.KS'], ['441640.KS', 'SCHD'], ['438100.KS'],
+];
+async function cagrOf(sym) {
+  const now = Math.floor(Date.now() / 1000);
+  const j = await yahoo(`/v8/finance/chart/${encodeURIComponent(sym)}?period1=${now - Math.round(10.05 * 365.25 * 86400)}&period2=${now + 86400}&interval=1d&events=div,split`);
+  const r = j.chart.result[0], ts = r.timestamp || [], adj = (r.indicators.adjclose && r.indicators.adjclose[0].adjclose) || r.indicators.quote[0].close || [];
+  const pts = []; for (let i = 0; i < ts.length; i++) if (adj[i] > 0) pts.push([ts[i], adj[i]]);
+  if (pts.length < 2) throw new Error('자료 없음');
+  const yrs = (pts[pts.length - 1][0] - pts[0][0]) / (365.25 * 86400);
+  return { yrs: +yrs.toFixed(2), cagr: yrs >= 1 ? +(((pts[pts.length - 1][1] / pts[0][1]) ** (1 / yrs) - 1) * 100).toFixed(2) : null, from: pts[0][0] * 1000 };
+}
+async function cagr() {
+  const file = path.join(DATA, 'cagr.json'), old = readJson(file) || { items: {} };
+  const items = {}, errors = {};
+  await Promise.all(CAGR.map(async ([sym, proxy]) => {
+    try {
+      const a = await cagrOf(sym);
+      if (a.yrs >= 3 || !proxy) { items[sym] = { ...a, proxy: null }; return; }
+      const b = await cagrOf(proxy);
+      items[sym] = { ...b, own: a.cagr, ownYrs: a.yrs, proxy };
+    } catch (e) { errors[sym] = String(e.message || e); if (old.items[sym]) items[sym] = old.items[sym]; }
+  }));
+  writeJson(file, { at: Date.now(), items, errors });
+  console.log('CAGR 저장', Object.keys(errors).length ? errors : '');
+}
+
+// ── 종목별 배당(최근 1년, 주당) → data/div.json ── 수량·금액은 넣지 않음
+async function div() {
+  const file = path.join(DATA, 'div.json'), old = readJson(file) || { items: {} };
+  const items = {}, errors = {}, now = Math.floor(Date.now() / 1000);
+  await Promise.all(CAGR.map(async ([sym]) => {
+    try {
+      const j = await yahoo(`/v8/finance/chart/${encodeURIComponent(sym)}?period1=${now - 2 * 366 * 86400}&period2=${now + 86400}&interval=1mo&events=div`);
+      const r = j.chart.result[0], m = r.meta, evs = Object.values((r.events && r.events.dividends) || {}).sort((a, b) => a.date - b.date);
+      const yr = evs.filter((e) => e.date > now - 365 * 86400);
+      const ttm = yr.reduce((a, e) => a + e.amount, 0);
+      const months = [...new Set(yr.map((e) => new Date(e.date * 1000).getUTCMonth() + 1))].sort((a, b) => a - b);
+      const price = m.regularMarketPrice || null;
+      items[sym] = { cur: m.currency || null, ttm: +ttm.toFixed(4), n: yr.length, months, last: evs.length ? { t: evs[evs.length - 1].date * 1000, a: evs[evs.length - 1].amount } : null,
+        price, yield: price && ttm ? +((ttm / price) * 100).toFixed(2) : 0 };
+    } catch (e) { errors[sym] = String(e.message || e); if (old.items[sym]) items[sym] = old.items[sym]; }
+  }));
+  writeJson(file, { at: Date.now(), items, errors });
+  console.log('배당 저장', Object.keys(errors).length ? errors : '');
+}
+
 (async () => {
-  await Promise.all([history(), live(), apt(), mdd()]);
+  await Promise.all([history(), live(), apt(), mdd(), cagr(), div()]);
 })().catch((e) => { console.error(e); process.exit(1); });
