@@ -177,23 +177,47 @@ const MDD = [
 ];
 async function mdd() {
   const file = path.join(DATA, 'mdd.json'), old = readJson(file) || { items: [] };
-  const items = [], errors = {};
+  const items = [], errors = {}, now = Math.floor(Date.now() / 1000);
   await Promise.all(MDD.map(async (a) => {
     try {
-      const j = await yahoo(`/v8/finance/chart/${encodeURIComponent(a.id)}?range=1y&interval=1d`);
-      const r = j.chart.result[0], m = r.meta, ts = r.timestamp || [], cl = r.indicators.quote[0].close || [];
-      const pts = [];
-      for (let i = 0; i < ts.length; i++) if (cl[i] > 0) pts.push([ts[i], +cl[i].toPrecision(7)]);
-      const p = m.regularMarketPrice || (pts.length ? pts[pts.length - 1][1] : null);
-      if (!p || !pts.length) throw new Error('자료 없음');
-      let hi = pts[0], lo = pts[0];
-      for (const x of pts) { if (x[1] >= hi[1]) hi = x; if (x[1] <= lo[1]) lo = x; }
-      if (p > hi[1]) hi = [m.regularMarketTime || hi[0], p];
-      const first = pts[0][0], young = first > Date.now() / 1000 - 300 * 86400;
-      const off = m.gmtoffset || 0, days = pts.map((x) => Math.floor((x[0] + off) / 86400)), closes = pts.map((x) => x[1]);
-      items.push({ ...a, p, prev: m.chartPreviousClose || null, t: (m.regularMarketTime || 0) * 1000,
-        hi: hi[1], hiT: hi[0] * 1000, lo: lo[1], loT: lo[0] * 1000, dd: +((p / hi[1] - 1) * 100).toFixed(2), since: first * 1000, young,
-        d: days, c: closes });
+      // 최근 20년 일별 종가(액면분할 반영, 배당 미포함)
+      const j = await yahoo(`/v8/finance/chart/${encodeURIComponent(a.id)}?period1=${now - Math.round(20 * 365.25 * 86400)}&period2=${now + 86400}&interval=1d`);
+      const r = j.chart.result[0], m = r.meta, ts = r.timestamp || [], cl = r.indicators.quote[0].close || [], off = m.gmtoffset || 0;
+      const all = [];
+      for (let i = 0; i < ts.length; i++) if (cl[i] > 0) {
+        const day = Math.floor((ts[i] + off) / 86400), v = +cl[i].toPrecision(7);
+        if (all.length && all[all.length - 1][0] >= day) { if (all[all.length - 1][0] === day) all[all.length - 1] = [day, v, ts[i]]; continue; }
+        all.push([day, v, ts[i]]);
+      }
+      if (!all.length) throw new Error('자료 없음');
+      const p = m.regularMarketPrice || all[all.length - 1][1];
+      // ① 최근 1년
+      const cut = all[all.length - 1][0] - 365, yr = all.filter((x) => x[0] > cut);
+      let hi = yr[0], lo = yr[0];
+      for (const x of yr) { if (x[1] >= hi[1]) hi = x; if (x[1] <= lo[1]) lo = x; }
+      let hiV = hi[1], hiT = hi[2];
+      if (p > hiV) { hiV = p; hiT = m.regularMarketTime || hiT; }
+      const young = all[0][2] > now - 300 * 86400;
+      // ② 20년 최대 낙폭
+      let pk = all[0][1], pkI = 0, mx = 0, mxP = 0, mxT = 0;
+      for (let i = 0; i < all.length; i++) { if (all[i][1] >= pk) { pk = all[i][1]; pkI = i; } const d = all[i][1] / pk - 1; if (d < mx) { mx = d; mxP = pkI; mxT = i; } }
+      // ③ 평범한 해의 하락: 꽉 찬 해마다 그 해 안에서 고점→저점으로 가장 많이 빠진 폭, 그 가운데 값
+      const yOf = (day) => new Date(day * 864e5).getUTCFullYear(), firstY = yOf(all[0][0]), lastY = yOf(all[all.length - 1][0]);
+      const idds = [];
+      for (let y = firstY + 1; y < lastY; y++) {
+        let b = -1; for (let i = 0; i < all.length; i++) { if (yOf(all[i][0]) < y) b = i; else break; }
+        if (b < 0) continue;
+        let yp = all[b][1], idd = 0;
+        for (let i = b + 1; i < all.length && yOf(all[i][0]) === y; i++) { if (all[i][1] > yp) yp = all[i][1]; idd = Math.min(idd, all[i][1] / yp - 1); }
+        idds.push(idd);
+      }
+      idds.sort((x, y) => x - y);
+      const med = idds.length >= 3 ? (idds.length % 2 ? idds[(idds.length - 1) / 2] : (idds[idds.length / 2 - 1] + idds[idds.length / 2]) / 2) : null;
+      items.push({ ...a, p, prev: null, t: (m.regularMarketTime || 0) * 1000,
+        hi: hiV, hiT: hiT * 1000, lo: lo[1], loT: lo[2] * 1000, dd: +((p / hiV - 1) * 100).toFixed(2), since: all[0][2] * 1000, young,
+        typ: med === null ? null : +(med * 100).toFixed(1), typN: idds.length,
+        mx: +(Math.min(mx, p / pk - 1) * 100).toFixed(1), mxFrom: all[mxP][2] * 1000, mxTo: all[mxT][2] * 1000, yrs: +((all[all.length - 1][0] - all[0][0]) / 365.25).toFixed(1),
+        d: yr.map((x) => x[0]), c: yr.map((x) => x[1]) });
     } catch (e) {
       errors[a.id] = String(e.message || e);
       const o = old.items.find((x) => x.id === a.id);
