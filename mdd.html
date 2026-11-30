@@ -112,6 +112,12 @@ function spark(x) {
   const pts = v.filter((_, i) => i % st === 0 || i === v.length - 1).map((y, i, a) => `${(i / (a.length - 1) * W).toFixed(1)},${(H - 2 - (y - mn) / r * (H - 4)).toFixed(1)}`).join(' ');
   return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${x.dd <= -10 ? '#3182f6' : '#8b95a1'}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
+function prevClose(x) {
+  // 전날 종가: 1년 자료의 마지막 날이 오늘 거래일이면 그 전날, 아니면 마지막 날
+  const s = series(x); if (!s || s.c.length < 2) return null;
+  const n = s.c.length, tday = x.t ? Math.floor(x.t / 864e5) : null;
+  return Math.abs(s.c[n - 1] - x.p) / x.p < 1e-6 || s.d[n - 1] === tday ? s.c[n - 2] : s.c[n - 1];
+}
 function stats(x) {
   const s = series(x); if (!s) return null;
   const n = s.c.length, last = x.p, lastD = s.d[n - 1];
@@ -126,7 +132,7 @@ function stats(x) {
     r: [['1주', ret(7)], ['1개월', ret(30)], ['3개월', ret(91)], ['6개월', ret(182)], [x.young ? '상장 후' : '1년', (last / s.c[0] - 1) * 100]] };
 }
 function row(x) {
-  const ch = x.prev ? (x.p / x.prev - 1) * 100 : null, w = Math.min(100, Math.abs(x.dd) / 50 * 100), top = x.dd >= -0.05, isOpen = open === x.id;
+  const pv = prevClose(x), ch = pv ? (x.p / pv - 1) * 100 : null, w = Math.min(100, Math.abs(x.dd) / 50 * 100), top = x.dd >= -0.05, isOpen = open === x.id;
   return `<li class="${isOpen ? 'open' : ''}" data-id="${esc(x.id)}"><button class="row" aria-expanded="${isOpen}" aria-controls="det-${esc(x.id)}">
    <div class="nm"><b>${esc(x.name)}${x.young ? '<i class="tag">신규 상장</i>' : ''}</b><span>${esc(x.id)}</span></div>
    <div class="px"><b>${esc(usd(x.p))}</b>${ch === null ? '' : `<span class="${cl(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(2)}%</span>`}</div>
