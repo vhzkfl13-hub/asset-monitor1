@@ -250,6 +250,7 @@ async function cagrOf(sym) {
 }
 async function cagr() {
   const file = path.join(DATA, 'cagr.json'), old = readJson(file) || { items: {} };
+  if (!FORCE && old.at && Date.now() - old.at < 20 * 3600e3) { console.log('CAGR: 오늘 이미 받음'); return; }
   const items = {}, errors = {};
   await Promise.all(CAGR.map(async ([sym, proxy]) => {
     try {
@@ -266,6 +267,7 @@ async function cagr() {
 // ── 종목별 배당(최근 1년, 주당) → data/div.json ── 수량·금액은 넣지 않음
 async function div() {
   const file = path.join(DATA, 'div.json'), old = readJson(file) || { items: {} };
+  if (!FORCE && old.at && Date.now() - old.at < 20 * 3600e3) { console.log('배당: 오늘 이미 받음'); return; }
   const items = {}, errors = {}, now = Math.floor(Date.now() / 1000);
   await Promise.all(CAGR.map(async ([sym]) => {
     try {
@@ -283,6 +285,32 @@ async function div() {
   console.log('배당 저장', Object.keys(errors).length ? errors : '');
 }
 
+// ── ONEONENINE ETF용: 5년 주간 가격(배당 재투자) + 비교 ETF 최신가 → data/hist.json, data/bench.json ──
+const BENCH = ['QQQ', 'SPY', 'SCHD', 'DGRO'];
+async function hist() {
+  const file = path.join(DATA, 'hist.json'), old = readJson(file);
+  const items = {}, errors = {}, now = Math.floor(Date.now() / 1000);
+  const syms = [...new Set([...CAGR.map((x) => x[0]), ...CAGR.filter((x) => x[1]).map((x) => x[1]), ...BENCH, 'KRW=X'])];
+  // 비교 ETF 최신가는 매번
+  const bench = { at: Date.now(), q: {} };
+  await Promise.all(BENCH.concat('KRW=X').map(async (s) => {
+    try { const j = await yahoo(`/v8/finance/chart/${encodeURIComponent(s)}?range=5d&interval=1d`); const m = j.chart.result[0].meta; bench.q[s] = { p: m.regularMarketPrice, t: (m.regularMarketTime || 0) * 1000 }; } catch (e) { bench.q[s] = null; }
+  }));
+  writeJson(path.join(DATA, 'bench.json'), bench);
+  if (!FORCE && old && old.at && Date.now() - old.at < 20 * 3600e3) { console.log('5년 기록: 오늘 이미 받음'); return; }
+  await Promise.all(syms.map(async (s) => {
+    try {
+      const j = await yahoo(`/v8/finance/chart/${encodeURIComponent(s)}?period1=${now - Math.round(5.1 * 365.25 * 86400)}&period2=${now + 86400}&interval=1wk&events=div,split`);
+      const r = j.chart.result[0], ts = r.timestamp || [], adj = (r.indicators.adjclose && r.indicators.adjclose[0].adjclose) || r.indicators.quote[0].close || [];
+      const d = [], c = [];
+      for (let i = 0; i < ts.length; i++) if (adj[i] > 0) { d.push(Math.floor(ts[i] / 86400)); c.push(+adj[i].toPrecision(6)); }
+      items[s] = { cur: r.meta.currency || null, d, c };
+    } catch (e) { errors[s] = String(e.message || e); if (old && old.items && old.items[s]) items[s] = old.items[s]; }
+  }));
+  writeJson(file, { at: Date.now(), items, errors });
+  console.log('5년 기록 저장', Object.keys(errors).length ? errors : '');
+}
+
 (async () => {
-  await Promise.all([history(), live(), apt(), mdd(), cagr(), div()]);
+  await Promise.all([history(), live(), apt(), mdd(), cagr(), div(), hist()]);
 })().catch((e) => { console.error(e); process.exit(1); });
