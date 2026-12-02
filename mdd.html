@@ -55,6 +55,7 @@ li.open .chev{transform:rotate(180deg)}
 .fig2{position:relative;height:92px;margin-top:4px}
 .fig2 svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .cap{font-size:12px;color:var(--sub);margin:8px 0 0}
+.note2 b.ma-dn{color:var(--down)}.note2 b.ma-up{color:var(--up)}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;background:var(--card);border-radius:14px;padding:12px 14px}
 .kv div{font-size:12px;color:var(--sub)}.kv strong{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kv small{display:block;font-size:12px;color:var(--sub);white-space:nowrap}
@@ -73,11 +74,11 @@ li.open .chev{transform:rotate(180deg)}
  <p class="meta" id="asof">불러오는 중…</p>
  <p class="meta">MDD = 최근 1년 종가 최고점에서 지금 얼마나 내려와 있는지 · 한 시간마다 갱신 · 종목을 누르면 자세히 보여요</p>
  <div class="tools" role="group" aria-label="정렬">
-  <button data-s="base" aria-pressed="true">기본 순서</button><button data-s="dd" aria-pressed="false">많이 내린 순</button>
+  <button data-s="base" aria-pressed="true">기본 순서</button><button data-s="dd" aria-pressed="false">많이 내린 순</button><button data-s="ma" aria-pressed="false">200일선 아래 순</button>
  </div>
  <section><h2>주요 ETF</h2><ul class="list" id="etf"></ul></section>
  <section><h2>빅테크 + 새내기</h2><ul class="list" id="big"></ul></section>
- <p class="foot">막대 왼쪽 끝은 최고가, 오른쪽 끝은 기간 중 최대 하락이에요. 주황 눈금은 <b>평범한 해</b>에 그 해 안에서 고점→저점으로 빠진 폭의 가운데 값이에요(최근 20년, 꽉 찬 해 3년 이상일 때만). 파란 막대가 주황 눈금을 넘으면 보통 해보다 많이 빠진 거예요. 상장한 지 1년이 안 된 종목은 <b>상장 후 최고가</b>와 비교해요. 가격은 배당을 빼지 않은 종가 기준이에요. 예측이나 투자 권유가 아니에요.<br>만든 사람 · ONEONENINE_FIRE TO FIRE · <a href="./">자산 모니터로 가기</a></p>
+ <p class="foot">막대 왼쪽 끝은 최고가, 오른쪽 끝은 기간 중 최대 하락이에요. 주황 눈금은 <b>평범한 해</b>에 그 해 안에서 고점→저점으로 빠진 폭의 가운데 값이에요(최근 20년, 꽉 찬 해 3년 이상일 때만). 파란 막대가 주황 눈금을 넘으면 보통 해보다 많이 빠진 거예요. 상장한 지 1년이 안 된 종목은 <b>상장 후 최고가</b>와 비교해요. <b>200일선 대비</b>는 최근 200거래일(약 10개월) 종가 평균보다 지금 몇 % 위·아래인지예요. 고점 대비로는 많이 빠졌어도 200일선 위면 급등분이 빠지는 중이고, 200일선 아래로 내려오면 장기 평균보다 싼 구간이에요. 가격은 배당을 빼지 않은 종가 기준이에요. 예측이나 투자 권유가 아니에요.<br>만든 사람 · ONEONENINE_FIRE TO FIRE · <a href="./">자산 모니터로 가기</a></p>
 </main>
 <script>
 {
@@ -89,6 +90,7 @@ const ABOUT = {
   SOXX: '미국 반도체 기업 30개 안팎을 담은 iShares 반도체 ETF예요.',
   SMH: '반도체 대형주 25개 안팎을 담은 VanEck 반도체 ETF예요. 큰 회사 비중이 더 커요.',
   DGRO: '배당을 꾸준히 늘려온 미국 기업을 담은 iShares 배당성장 ETF예요.',
+  GLDM: '금 실물을 보관하고 그 값을 따라가는 SPDR 금 ETF예요. 배당은 없어요.',
   AAPL: '아이폰·맥·서비스를 파는 회사예요.', MSFT: '윈도우·오피스·애저 클라우드를 운영하는 회사예요.',
   NVDA: 'AI 서버용 GPU를 만드는 반도체 회사예요.', GOOGL: '구글 검색·유튜브·구글 클라우드를 운영하는 알파벳의 A주예요.',
   AMZN: '온라인 쇼핑과 AWS 클라우드를 운영하는 회사예요.', META: '페이스북·인스타그램·왓츠앱을 운영하는 회사예요.',
@@ -122,6 +124,12 @@ function prevClose(x) {
   const n = s.c.length, tday = x.t ? Math.floor(x.t / 864e5) : null;
   return Math.abs(s.c[n - 1] - x.p) / x.p < 1e-6 || s.d[n - 1] === tday ? s.c[n - 2] : s.c[n - 1];
 }
+function ma200(x) {
+  // 200일선 대비: 자료에 있으면 그 값, 없으면 1년 종가로 직접 계산(200거래일 미만이면 없음)
+  let m = x.ma200;
+  if (m == null && x.c && x.c.length >= 200) m = x.c.slice(-200).reduce((s, v) => s + v, 0) / 200;
+  return m ? { m, r: (x.p / m - 1) * 100 } : null;
+}
 function stats(x) {
   const s = series(x); if (!s) return null;
   const n = s.c.length, last = x.p, lastD = s.d[n - 1];
@@ -144,7 +152,7 @@ function row(x) {
    <div class="px"><b>${esc(usd(x.p))}</b>${ch === null ? '' : `<span class="${cl(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(2)}%</span>`}</div>
    <div class="dd ${top ? 'up' : 'down'}">${top ? '고점' : x.dd.toFixed(1) + '%'}</div><span class="chev" aria-hidden="true">▾</span>
    <div class="bar"><div><div class="glab">${glab}</div><div class="track" title="왼쪽 끝 = 최고가, 주황 = 평범한 해의 연중 하락(가운데 값), 오른쪽 끝 = 기간 중 최대 하락">${t !== null ? `<i class="typ" style="width:${t.toFixed(1)}%"></i>` : ''}<i class="fill${x.dd <= -20 ? ' hot' : ''}" style="width:${w.toFixed(1)}%"></i>${t !== null ? `<i class="tk" style="left:${t.toFixed(1)}%"></i>` : ''}</div></div>${spark(x)}</div>
-   <div class="note2">${x.young ? '상장 후' : '1년'} 최고 ${esc(usd(x.hi))} (${esc(day(x.hiT))})${x.young ? ` · ${esc(day(x.since))} 상장` : ''}</div>
+   <div class="note2">${x.young ? '상장 후' : '1년'} 최고 ${esc(usd(x.hi))} (${esc(day(x.hiT))})${x.young ? ` · ${esc(day(x.since))} 상장` : ''}${(() => { const a = ma200(x); return a ? ` · 200일선 대비 <b class="${a.r < 0 ? 'ma-dn' : 'ma-up'}">${esc(sp(a.r))}</b>` : ''; })()}</div>
   </button><div class="det" id="det-${esc(x.id)}" ${isOpen ? '' : 'hidden'}>${isOpen ? detail(x) : ''}</div></li>`;
 }
 function detail(x) {
@@ -161,6 +169,7 @@ function detail(x) {
     <div>고점 후 지난 날<strong>${st.since}일</strong><small>${x.dd >= -0.05 ? '지금이 고점' : '아직 회복 전'}</small></div>
     <div>1년 중 최대 낙폭<strong class="down">${st.worst.toFixed(1)}%</strong><small>${esc(dday(st.s.d[st.wPk]))} → ${esc(dday(st.s.d[st.wLo]))}</small></div>
     <div>평범한 해의 하락<strong style="color:#c8602f">${x.typ != null ? esc(x.typ.toFixed(1)) + '%' : '—'}</strong><small>${x.typ != null ? esc(x.typN) + '년의 가운데 값' : '기록이 3년 미만'}</small></div>
+    ${(() => { const a = ma200(x); return `<div>200일선 대비<strong class="${a ? (a.r < 0 ? 'down' : 'up') : ''}">${a ? esc(sp(a.r)) : '—'}</strong><small>${a ? '200일선 ' + esc(usd(a.m)) : '기록 200일 미만'}</small></div>`; })()}
     <div>${x.young ? '상장 후' : x.yrs ? esc(Math.round(x.yrs)) + '년' : ''} 최대 낙폭<strong class="down">${x.mx != null ? esc(x.mx.toFixed(1)) + '%' : '—'}</strong><small>${x.mxFrom ? esc(day(x.mxFrom)) + ' → ' + esc(day(x.mxTo)) : ''}</small></div>
    </div>
    <div class="rets">${st.r.map(([l, v]) => `<div>${esc(l)}<strong class="${cl(v)}">${esc(sp(v))}</strong></div>`).join('')}</div>
@@ -203,6 +212,7 @@ function render() {
   for (const g of ['ETF', 'BIG']) {
     let list = data.items.filter((x) => x.g === g);
     if (sort === 'dd') list = list.slice().sort((a, b) => a.dd - b.dd);
+    if (sort === 'ma') { const v = (x) => { const a = ma200(x); return a ? a.r : Infinity; }; list = list.slice().sort((a, b) => v(a) - v(b)); }
     document.getElementById(g === 'ETF' ? 'etf' : 'big').innerHTML = list.map(row).join('') || '<li class="meta">자료가 아직 없어요.</li>';
   }
   document.querySelectorAll('.tools button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === sort));
