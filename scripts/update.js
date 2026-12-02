@@ -168,7 +168,7 @@ const MDD = [
   { g: 'ETF', id: 'DIA', name: '다우존스 30' }, { g: 'ETF', id: 'SPY', name: 'S&P 500' },
   { g: 'ETF', id: 'QQQ', name: '나스닥 100' }, { g: 'ETF', id: 'MAGS', name: '매그니피센트 7' },
   { g: 'ETF', id: 'SOXX', name: '반도체(iShares)' }, { g: 'ETF', id: 'SMH', name: '반도체(VanEck)' },
-  { g: 'ETF', id: 'DGRO', name: '배당성장(iShares)' },
+  { g: 'ETF', id: 'DGRO', name: '배당성장(iShares)' }, { g: 'ETF', id: 'GLDM', name: '금(GLDM)' },
   { g: 'BIG', id: 'AAPL', name: '애플' }, { g: 'BIG', id: 'MSFT', name: '마이크로소프트' },
   { g: 'BIG', id: 'NVDA', name: '엔비디아' }, { g: 'BIG', id: 'GOOGL', name: '알파벳' },
   { g: 'BIG', id: 'AMZN', name: '아마존' }, { g: 'BIG', id: 'META', name: '메타' },
@@ -213,7 +213,9 @@ async function mdd() {
       }
       idds.sort((x, y) => x - y);
       const med = idds.length >= 3 ? (idds.length % 2 ? idds[(idds.length - 1) / 2] : (idds[idds.length / 2 - 1] + idds[idds.length / 2]) / 2) : null;
-      items.push({ ...a, p, prev: null, t: (m.regularMarketTime || 0) * 1000,
+      // ④ 200일선: 최근 200거래일 종가 평균(200일이 안 되면 없음)
+      const l200 = all.slice(-200), ma200 = l200.length >= 200 ? +(l200.reduce((s, x) => s + x[1], 0) / 200).toPrecision(7) : null;
+      items.push({ ...a, p, prev: null, ma200, t: (m.regularMarketTime || 0) * 1000,
         hi: hiV, hiT: hiT * 1000, lo: lo[1], loT: lo[2] * 1000, dd: +((p / hiV - 1) * 100).toFixed(2), since: all[0][2] * 1000, young,
         typ: med === null ? null : +(med * 100).toFixed(1), typN: idds.length,
         mx: +(Math.min(mx, p / pk - 1) * 100).toFixed(1), mxFrom: all[mxP][2] * 1000, mxTo: all[mxT][2] * 1000, yrs: +((all[all.length - 1][0] - all[0][0]) / 365.25).toFixed(1),
