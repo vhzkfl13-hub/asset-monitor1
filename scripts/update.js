@@ -168,7 +168,7 @@ const MDD = [
   { g: 'ETF', id: 'DIA', name: '다우존스 30' }, { g: 'ETF', id: 'SPY', name: 'S&P 500' },
   { g: 'ETF', id: 'QQQ', name: '나스닥 100' }, { g: 'ETF', id: 'MAGS', name: '매그니피센트 7' },
   { g: 'ETF', id: 'SOXX', name: '반도체(iShares)' }, { g: 'ETF', id: 'SMH', name: '반도체(VanEck)' },
-  { g: 'ETF', id: 'DGRO', name: '배당성장(iShares)' }, { g: 'ETF', id: 'GLDM', name: '금(GLDM)' },
+  { g: 'ETF', id: 'SCHD', name: '배당성장(슈왑)' }, { g: 'ETF', id: 'DGRO', name: '배당성장(iShares)' }, { g: 'ETF', id: 'GLDM', name: '금(GLDM)' },
   { g: 'BIG', id: 'AAPL', name: '애플' }, { g: 'BIG', id: 'MSFT', name: '마이크로소프트' },
   { g: 'BIG', id: 'NVDA', name: '엔비디아' }, { g: 'BIG', id: 'GOOGL', name: '알파벳' },
   { g: 'BIG', id: 'AMZN', name: '아마존' }, { g: 'BIG', id: 'META', name: '메타' },
