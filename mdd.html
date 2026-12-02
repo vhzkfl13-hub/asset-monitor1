@@ -10,7 +10,7 @@
    IDEA: 고점에서 얼마나 내려왔나를 막대 길이로, 누르면 1년 흐름이 펼쳐짐
    PICTURE: 종목마다 낙폭 막대와 1년 흐름 선, 펼치면 가격선 + 낙폭 그래프
    COLOUR and TYPE: 흰 바탕, 하락 파랑 / 상승 빨강, 시스템 한글 산세리프
-   LAYOUT: 제목 → 정렬 → ETF 묶음 → 빅테크 묶음, 행을 누르면 바로 아래 상세 */
+   LAYOUT: 제목 → 탭(주요 ETF / 빅테크+새내기) → 정렬 → 선택한 묶음, 행을 누르면 바로 아래 상세 */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#17171c);--card:light-dark(#f2f4f6,#24252b);--ink:light-dark(#191f28,#f2f4f6);--sub:light-dark(#6b7684,#9ea6b1);--line:light-dark(#e5e8eb,#33353d);--up:#f04452;--down:#3182f6;--track:light-dark(#e8ebee,#33363e);--grid:light-dark(#eef0f2,#2c2e35)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -24,6 +24,11 @@ h1{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:0 0 6px;font-weight:80
 .tools button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--card);color:var(--ink)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--down);outline-offset:2px}
 h2{font-size:19px;margin:26px 0 4px}
+.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-bottom:1px solid var(--line);margin:16px 0 0}
+.tabs button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:16px;font-weight:700;padding:12px 6px;min-height:48px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs button small{font-size:13px;font-weight:600;color:var(--sub);margin-left:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .list{list-style:none;margin:0;padding:0}
 .list>li{border-bottom:1px solid var(--line)}
 .row{all:unset;box-sizing:border-box;display:grid;width:100%;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 92px 18px;gap:6px 14px;align-items:center;padding:14px 2px;cursor:pointer}
@@ -73,11 +78,12 @@ li.open .chev{transform:rotate(180deg)}
  <h1>MDD 대시보드</h1>
  <p class="meta" id="asof">불러오는 중…</p>
  <p class="meta">MDD = 최근 1년 종가 최고점에서 지금 얼마나 내려와 있는지 · 한 시간마다 갱신 · 종목을 누르면 자세히 보여요</p>
+ <div class="tabs" role="tablist" aria-label="묶음"><button role="tab" id="t-ETF" data-tab="ETF" aria-selected="true" aria-controls="p-ETF">주요 ETF<small id="n-ETF"></small></button><button role="tab" id="t-BIG" data-tab="BIG" aria-selected="false" aria-controls="p-BIG">빅테크 + 새내기<small id="n-BIG"></small></button></div>
  <div class="tools" role="group" aria-label="정렬">
   <button data-s="base" aria-pressed="true">기본 순서</button><button data-s="dd" aria-pressed="false">많이 내린 순</button><button data-s="ma" aria-pressed="false">200일선 아래 순</button>
  </div>
- <section><h2>주요 ETF</h2><ul class="list" id="etf"></ul></section>
- <section><h2>빅테크 + 새내기</h2><ul class="list" id="big"></ul></section>
+ <section id="p-ETF" role="tabpanel" aria-labelledby="t-ETF"><h2 class="sr">주요 ETF</h2><ul class="list" id="etf"></ul></section>
+ <section id="p-BIG" role="tabpanel" aria-labelledby="t-BIG" hidden><h2 class="sr">빅테크 + 새내기</h2><ul class="list" id="big"></ul></section>
  <p class="foot">막대 왼쪽 끝은 최고가, 오른쪽 끝은 기간 중 최대 하락이에요. 주황 눈금은 <b>평범한 해</b>에 그 해 안에서 고점→저점으로 빠진 폭의 가운데 값이에요(최근 20년, 꽉 찬 해 3년 이상일 때만). 파란 막대가 주황 눈금을 넘으면 보통 해보다 많이 빠진 거예요. 상장한 지 1년이 안 된 종목은 <b>상장 후 최고가</b>와 비교해요. <b>200일선 대비</b>는 최근 200거래일(약 10개월) 종가 평균보다 지금 몇 % 위·아래인지예요. 고점 대비로는 많이 빠졌어도 200일선 위면 급등분이 빠지는 중이고, 200일선 아래로 내려오면 장기 평균보다 싼 구간이에요. 가격은 배당을 빼지 않은 종가 기준이에요. 예측이나 투자 권유가 아니에요.<br>만든 사람 · ONEONENINE_FIRE TO FIRE · <a href="./">자산 모니터로 가기</a></p>
 </main>
 <script>
@@ -104,8 +110,8 @@ const day = (ms) => { const d = new Date(ms); return `${d.getFullYear()}.${d.get
 const dday = (n) => { const d = new Date(n * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 const sp = (r) => r === null || isNaN(r) ? '—' : (r > 0 ? '+' : '') + r.toFixed(1) + '%';
 const cl = (r) => r > 0 ? 'up' : r < 0 ? 'down' : '';
-let data = null, sort = 'base', open = null, per = '1y';
-try { sort = localStorage.getItem('mdd-sort') || 'base'; per = localStorage.getItem('mdd-per') || '1y'; } catch (e) {}
+let data = null, sort = 'base', open = null, per = '1y', tab = 'ETF';
+try { tab = localStorage.getItem('mdd-tab') === 'BIG' ? 'BIG' : 'ETF'; sort = localStorage.getItem('mdd-sort') || 'base'; per = localStorage.getItem('mdd-per') || '1y'; } catch (e) {}
 
 function series(x) {
   if (x.d && x.c && x.c.length) return { d: x.d.slice(), c: x.c.slice() };
@@ -213,11 +219,18 @@ function render() {
     let list = data.items.filter((x) => x.g === g);
     if (sort === 'dd') list = list.slice().sort((a, b) => a.dd - b.dd);
     if (sort === 'ma') { const v = (x) => { const a = ma200(x); return a ? a.r : Infinity; }; list = list.slice().sort((a, b) => v(a) - v(b)); }
+    document.getElementById('n-' + g).textContent = list.length;
     document.getElementById(g === 'ETF' ? 'etf' : 'big').innerHTML = list.map(row).join('') || '<li class="meta">자료가 아직 없어요.</li>';
   }
   document.querySelectorAll('.tools button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === sort));
+  for (const g of ['ETF', 'BIG']) { document.getElementById('p-' + g).hidden = g !== tab; document.getElementById('t-' + g).setAttribute('aria-selected', g === tab); }
   const x = data.items.find((i) => i.id === open); if (x) drawCharts(x);
 }
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === tab) return;
+  tab = b.dataset.tab; open = null; try { localStorage.setItem('mdd-tab', tab); } catch (er) {}
+  render(); const t = document.querySelector('.tabs'); if (t.getBoundingClientRect().top < 0 || window.scrollY > t.offsetTop) window.scrollTo({ top: t.offsetTop, behavior: 'smooth' });
+});
 document.querySelector('.tools').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   sort = b.dataset.s; try { localStorage.setItem('mdd-sort', sort); } catch (er) {}
